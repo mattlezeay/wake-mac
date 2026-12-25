@@ -1,0 +1,5 @@
+manifold3d==4.0.0
+networkx==3.7
+numpy==2.5.5
+pyvista==0.49.3
+trimesh==5.2.6
