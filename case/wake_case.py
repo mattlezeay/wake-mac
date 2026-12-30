@@ -10,7 +10,7 @@ STL, DOCS = ROOT / "case" / "stl", ROOT / "docs"
 PCB_L, PCB_W, PCB_T = 33.3, 18.0, 1.6
 USB_W, USB_H = 9.6, 3.8          # opening; fits Micro-USB and USB-C
 FIT   = 0.30                     # gap around the board, per side
-PLATE = 14.05                    # switch cutout; raise if switches are too tight
+PLATE = 14.10                    # switch cutout; raise if switches are too tight
 LAYER = 0.20                     # sacrificial bridge layer thickness
 # ---- case ----
 WALL, FLOOR, STAND = 1.6, 1.4, 1.8
@@ -33,7 +33,8 @@ def wedge(x0,x1,side,y_in,y_out,z0,z1):       # snap bump with sloped faces
     b=box(x0+.5,x1-.5,min(side*y_out,side*(y_out-e)),max(side*y_out,side*(y_out-e)),zm-.1,zm+.1)
     return M.batch_hull([a,b])
 
-SNAPX=[(1.5,7.0),(IL-7.0,IL-1.5)]; SZ=(1.7,2.9)
+SNAPX=[(17.0,24.0)]; SZ=(1.7,2.9)   # mid-wall, where the shell can flex
+SNAP = 0.20                      # how far each bump overlaps the wall
 recess = box(-WALL-1,-WALL+.8,-6.25,6.25,USBZ-3.75,USBZ+3.75)   # room for the plug body
 
 # ---- top shell ----
@@ -41,14 +42,17 @@ top = M.batch_hull([slab(.7,TOP-.01,TOP), slab(0,FLOOR,TOP-.7)])
 top -= box(0,IL,-IW/2,IW/2,0,DECK)
 for sx in (0,IL-1.5):
     for s in (-1,1):                          # corner ribs hold the board down
-        y=sorted([s*IW/2,s*(IW/2-1.1)]); top += box(sx,sx+1.5,*y,PCB1+.1,DECK+.1)
+        y=sorted([s*IW/2,s*(IW/2-1.1)]); top += box(sx,sx+1.5,*y,PCB1+.2,DECK+.1)
 h=PLATE/2; top -= box(CX-h,CX+h,-h,h,TOP-1.5,TOP+1)
+top -= M.batch_hull([box(CX-h,CX+h,-h,h,TOP-.41,TOP-.4),   # room for first-layer spread
+                     box(CX-h-.4,CX+h+.4,-h-.4,h+.4,TOP,TOP+.01)])
 top -= box(CX-7.6,CX+7.6,-7.6,7.6,TOP-5,TOP-1.49)
 zt=TOP-5-LAYER                                # holes stop one layer short: poke through
 top -= cyl(CX,0,4.3,DECK-1,zt)
 for x in(-5.08,5.08): top -= cyl(CX+x,0,2.1,DECK-1,zt)
 for x,y in PINS: top -= cyl(CX+x,y,3.2,DECK-1,zt)
 top -= box(-WALL-1,.01,-USB_W/2,USB_W/2,0,USBZ+USB_H/2) + recess
+top -= box(-WALL-1,-WALL+.8,-6.25,6.25,0,USBZ)   # recess runs to the edge: no ledge to support
 for a,b in SNAPX:
     for s in(-1,1): top -= wedge(a-.3,b+.3,s,IW/2-.05,IW/2+.5,SZ[0]-.15,SZ[1]+.15)
 top -= box(IL-.01,IL+WALL+1,-4,4,FLOOR-1,FLOOR+.8)   # pry slot
@@ -59,7 +63,9 @@ for a,b in ((g,7.5),(IL-7.5,IL-g)):
     for s in(-1,1):
         y=sorted([s*(IW/2-g),s*(IW/2-1.75)]); base += box(a,b,*y,FLOOR-.1,PCB0)
 for a,b in SNAPX:
-    for s in(-1,1): base += wedge(a,b,s,IW/2-g-.05,IW/2+.3,*SZ)
+    for s in(-1,1):
+        y=sorted([s*(IW/2-g),s*(IW/2-1.75)]); base += box(a-.5,b+.5,*y,FLOOR-.1,PCB0-.2)
+        base += wedge(a,b,s,IW/2-g-.05,IW/2+SNAP,*SZ)
 base += box(-WALL,0,-USB_W/2+g,USB_W/2-g,FLOOR-.1,USBZ-USB_H/2) - recess
 
 # ---- stand-ins, for checking only ----
@@ -79,6 +85,17 @@ for n,o in(("board",pcb),("usb",usb),("chips",chips),("switch",sw_low),("socket"
 for n,o in(("board",pcb),("usb",usb),("top",top)): chk("base vs "+n,base,o)
 for n,o in(("board",pcb),("usb",usb),("chips",chips)):
     chk("socket vs "+n,sock,o); chk("switch pins vs "+n,sw_low,o)
+# slide the base in from below: only the snap bumps may touch, and only by SNAP
+snaps=M()
+for a,b in SNAPX:
+    for s in(-1,1): snaps += box(a-.1,b+.1,*sorted([s*(IW/2-.2),s*(IW/2+1)]),SZ[0]-.1,SZ[1]+.1)
+rigid=base-snaps; worst=0
+for i in range(0,31):
+    d=[0,0,-i*.2]; worst=max(worst,(rigid.translate(d)^top).volume())
+    for n,o in(("board",pcb),("usb",usb)): worst=max(worst,(o.translate(d)^top).volume())
+bad+=worst>.02; print(f"{'ok ' if worst<=.02 else 'BAD'} assembly path, apart from snaps: {worst:.3f} mm3")
+pull=(base.translate([0,0,-.6])^top).volume(); bad+=pull<=.05
+print(f"{'ok ' if pull>.05 else 'BAD'} snaps hold when pulled: {pull:.2f} mm3 engaged")
 for n,m in(("top",top),("base",base)):
     parts=len(m.decompose()); bad+=parts!=1; bb=m.bounding_box()
     print(n,"pieces",parts,"size",[round(bb[i+3]-bb[i],2) for i in range(3)],"volume cm3",round(m.volume()/1000,2))

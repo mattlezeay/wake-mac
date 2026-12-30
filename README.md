@@ -62,6 +62,9 @@ Print `case/stl/wake_top.stl` and `case/stl/wake_base.stl` as oriented, with 0.2
 supports. PETG suits the snaps best. The five switch holes are closed by one thin layer so they
 print cleanly; poke or drill them out afterwards.
 
+For the top, set the bridge angle to 90° (PrusaSlicer: Print Settings > Infill, Expert mode). This
+runs the bridge over the switch pocket straight across instead of diagonally, so it sags less.
+
 To change dimensions, edit the values at the top of `case/wake_case.py`, then rebuild:
 
     uv venv --python 3.13 .venv
