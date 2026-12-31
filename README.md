@@ -55,12 +55,44 @@ can flash again.
 
 ## Case
 
-About 37 x 22 x 15.5 mm, without the switch and keycap. The model expects a board of
+About 39 x 23.5 x 15.5 mm, without the switch and keycap. The model expects a board of
 33.3 x 18.0 x 1.6 mm with chips under about 2 mm tall. Measure yours before printing.
 
-Print `case/stl/wake_top.stl` and `case/stl/wake_base.stl` as oriented, with 0.2 mm layers and no
-supports. PETG suits the snaps best. The five switch holes are closed by one thin layer so they
-print cleanly; poke or drill them out afterwards.
+The walls are sized for a 0.6 mm nozzle; a 0.4 mm nozzle should work too. This version has not been
+test-printed yet, so print in this order:
+
+1. `case/stl/wake_switch_test.stl` (about 2 g). It is the switch area of the top. Drill the holes,
+   then check that the switch clicks in and the socket sits flat.
+2. `case/stl/wake_base.stl` and `case/stl/wake_top.stl`, as oriented. Snap them together empty before
+   you solder, sand or coat anything.
+
+| Setting | Use |
+| --- | --- |
+| Material | PETG |
+| Layer height | 0.18 or 0.2 mm. Do not go above 0.3 mm |
+| Walls / infill | 3 walls, 40% |
+| Wall generator | Arachne |
+| Supports | Off |
+| Bridge angle | 90 degrees (PrusaSlicer: Print Settings > Infill, Expert mode) |
+
+The five switch holes are closed by a 0.4 mm skin so the switch pocket bridges cleanly. In the slicer
+preview, look for at least one solid layer over the pocket, at about 5 mm. Drill the skin out
+afterwards.
+
+If a fit is off, change one value at the top of `case/wake_case.py` or beside the snaps:
+
+| Problem | Change |
+| --- | --- |
+| Switch too tight or loose | `PLATE`, by 0.05 to 0.1 |
+| Base rails rub | `PLAY`, up by 0.05 |
+| Snaps too stiff or too loose | `SNAP`, by 0.05 |
+
+### Finishing
+
+Test the fits first. Take up to about 0.3 mm off the sides, but no more than 0.1 mm off the top face,
+because the switch clips need its thickness. Scuff the PETG so the coating can grip. Coat the top and
+base separately, and keep coating out of the switch cutout, the USB opening, the rim where the two
+halves meet, and the inside. Wear a dust mask for sanding, and gloves with good ventilation for epoxy.
 
 For the top, set the bridge angle to 90° (PrusaSlicer: Print Settings > Infill, Expert mode). This
 runs the bridge over the switch pocket straight across instead of diagonally, so it sags less.
